@@ -5,14 +5,17 @@ from constants import MODEL_PATH
 import os
 import sys
 
+# Comprueba si el modelo existe. Si no, muestra un error y sale.
 if not os.path.exists(MODEL_PATH):
-    print(f"Error: Modelo no encontrado en la ruta esperada: {MODEL_PATH}")
-    print("Por favor, crea una carpeta 'model' y coloca tu archivo 'model.onnx' adentro.")
+    print(f"Error: No se encontró el modelo en la ruta esperada: {MODEL_PATH}")
+    print("Asegúrate de que la carpeta 'model' exista y contenga 'model.onnx'.")
     sys.exit(1)
 
+# Carga el detector de firmas desde el archivo local
 print("Cargando detector de firmas desde el archivo local...")
 detector = SignatureDetector(MODEL_PATH)
 print("Detector cargado.")
+
 
 def detect_signature(image: Image.Image, confidence_threshold: float) -> Image.Image:
     if image is None:
@@ -20,6 +23,8 @@ def detect_signature(image: Image.Image, confidence_threshold: float) -> Image.I
     output_image = detector.detect(image, conf_thres=confidence_threshold, iou_thres=0.5)
     return output_image
 
+
+# Carga dinámica de ejemplos
 examples_dir = "assets/images"
 example_list = []
 if os.path.exists(examples_dir):
@@ -29,10 +34,10 @@ if os.path.exists(examples_dir):
         for f in sorted(os.listdir(examples_dir))
         if f.lower().endswith(valid_extensions)
     ]
-else:
-    print(f"Advertencia: El directorio de ejemplos '{examples_dir}' no fue encontrado.")
 
-with gr.Blocks(title="Detector de Firmas", css="footer {display: none !important}") as iface:
+# Construcción de la Interfaz con Gradio Blocks
+with gr.Blocks(title="Detector de Firmas") as iface:
+    gr.Markdown("# Detector de Firmas")
 
     with gr.Row():
         with gr.Column(scale=1, min_width=300):
@@ -46,6 +51,7 @@ with gr.Blocks(title="Detector de Firmas", css="footer {display: none !important
                 info="Solo se mostrarán las detecciones con una confianza superior a este valor."
             )
             detect_button = gr.Button("Detectar Firma", variant="primary")
+
         with gr.Column(scale=1, min_width=300):
             output_image = gr.Image(type="pil", label="Resultado")
 
@@ -64,6 +70,7 @@ with gr.Blocks(title="Detector de Firmas", css="footer {display: none !important
             label="Ejemplos de Documentos"
         )
 
+# Lanzar la Aplicación
 if __name__ == "__main__":
-    iface.launch()
+    iface.launch(server_name="0.0.0.0", server_port=int(os.environ.get('PORT', 7860)))
 
